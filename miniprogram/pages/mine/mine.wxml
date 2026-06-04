@@ -1,0 +1,76 @@
+<view class="page">
+  <scroll-view class="scroll-area" scroll-y>
+    <view class="page-content">
+      <view class="logged-out" wx:if="{{!isLoggedIn}}">
+        <view class="avatar-placeholder">
+          <text class="avatar-icon">👤</text>
+        </view>
+        <text class="login-hint">登录后开启 AI 创作之旅</text>
+        <button class="login-btn" bindtap="onLogin">
+          <text class="wechat-icon">微</text>
+          微信登录
+        </button>
+      </view>
+
+      <view class="logged-in" wx:else>
+        <view class="user-card">
+          <view class="user-avatar-img">{{avatarChar}}</view>
+          <view class="user-info">
+            <text class="user-nickname">{{nickname}}</text>
+            <text class="user-id">ID: AI20240001</text>
+            <text class="logout-link" bindtap="onLogout">退出登录</text>
+          </view>
+        </view>
+
+        <view class="points-card">
+          <view class="points-info">
+            <text class="points-label">积分余额</text>
+            <view class="points-row">
+              <text class="points-value">{{points}}</text>
+              <text class="points-unit">积分</text>
+            </view>
+            <view class="streak-badge" wx:if="{{streak >= 2}}">
+              🔥 连续签到 {{streak}} 天
+            </view>
+          </view>
+          <button class="checkin-btn" disabled="{{checkedInToday}}" bindtap="onCheckin">
+            <text>{{checkedInToday ? '✅ 已签到' : '🎁 签到'}}</text>
+            <text class="checkin-bonus">{{checkedInToday ? '明日再来' : '+' + checkinBonus + ' 积分'}}</text>
+          </button>
+        </view>
+
+        <view class="history-section">
+          <view class="history-header">
+            <text class="history-title">创作历史</text>
+            <text class="history-count">共 {{history.length}} 条</text>
+          </view>
+
+          <view class="history-empty" wx:if="{{history.length === 0}}">
+            <text class="history-empty-icon">📝</text>
+            <text>还没有创作记录</text>
+            <text class="history-empty-sub">去创作页生成你的第一幅 AI 作品吧</text>
+          </view>
+
+          <view class="history-list" wx:else>
+            <view class="history-item" wx:for="{{history}}" wx:key="time" bindtap="onPreview" data-index="{{index}}">
+              <view class="history-thumb" style="background: {{item.gradient}};">{{item.emoji}}</view>
+              <view class="history-detail">
+                <text class="history-prompt">{{item.prompt}}</text>
+                <text class="history-time">{{item.time}}</text>
+              </view>
+              <view class="history-reuse-btn" catchtap="onReuse" data-index="{{index}}">复用</view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view class="preview-overlay {{previewVisible ? 'show' : ''}}" bindtap="onClosePreview">
+    <view class="preview-close" catchtap="onClosePreview">✕</view>
+    <view class="preview-img" style="background: {{previewItem.gradient}};">
+      <text class="preview-emoji">{{previewItem.emoji}}</text>
+    </view>
+    <text class="preview-prompt-text">{{previewItem.prompt}}</text>
+  </view>
+</view>

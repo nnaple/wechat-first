@@ -1,0 +1,58 @@
+<view class="page">
+  <view class="nav-header">
+    <text class="nav-title">展览广场</text>
+    <view class="sort-tabs">
+      <view class="sort-tab {{sortType === 'latest' ? 'active' : ''}}" bindtap="onSortLatest">最新</view>
+      <view class="sort-tab {{sortType === 'hot' ? 'active' : ''}}" bindtap="onSortHot">最热</view>
+    </view>
+  </view>
+
+  <scroll-view
+    class="scroll-area"
+    scroll-y
+    scroll-top="{{scrollTop}}"
+    bindscroll="onScroll"
+    bindscrolltolower="onLoadMore"
+  >
+    <view class="card-list">
+      <view class="card" wx:for="{{cards}}" wx:key="id">
+        <view class="card-image" bindtap="onPreview" data-index="{{index}}">
+          <view class="ai-art" style="background: {{item.gradient}};">
+            <text class="ai-art-inner">{{item.emoji}}</text>
+          </view>
+        </view>
+        <view class="card-body">
+          <text class="card-prompt">{{item.prompt}}</text>
+          <view class="card-footer">
+            <view class="card-user">
+              <view class="user-avatar" style="background: {{item.avatarBg}};">{{item.avatarChar}}</view>
+              <text class="user-name">@{{item.user}}</text>
+            </view>
+            <text class="card-time">{{item.time}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="load-more" wx:if="{{loadingMore}}">
+        <view class="mini-spinner"></view>
+        <text>加载中...</text>
+      </view>
+      <view class="load-more done" wx:elif="{{allLoaded && cards.length > 0}}">— 已加载全部作品 —</view>
+    </view>
+  </scroll-view>
+
+  <view class="back-to-top {{showBackTop ? 'show' : ''}}" bindtap="onBackToTop">
+    <text class="back-icon">↑</text>
+  </view>
+
+  <view class="preview-overlay {{previewVisible ? 'show' : ''}}" bindtap="onClosePreview">
+    <view class="preview-close" catchtap="onClosePreview">✕</view>
+    <view class="preview-image" style="background: {{previewCard.gradient}};">
+      <text class="preview-emoji">{{previewCard.emoji}}</text>
+    </view>
+    <view class="preview-info">
+      <text class="preview-prompt">{{previewCard.prompt}}</text>
+      <text class="preview-user">@{{previewCard.user}} · {{previewCard.time}}</text>
+    </view>
+  </view>
+</view>

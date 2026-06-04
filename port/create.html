@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=430, initial-scale=1.0">
+  <title>AI 创作</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background: #f8fafc;
+      width: 430px;
+      min-height: 932px;
+      margin: 0 auto;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ===== 顶部导航 ===== */
+    .nav-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-bottom: 0.5px solid #e2e8f0;
+    }
+
+    .nav-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: #1e293b;
+      letter-spacing: 0.3px;
+    }
+
+    /* ===== 内容区 ===== */
+    .page-content {
+      padding: 20px 16px 90px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ===== 提示词输入区 ===== */
+    .prompt-section {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .section-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #64748b;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .prompt-textarea {
+      width: 100%;
+      min-height: 110px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 15px;
+      font-family: inherit;
+      line-height: 1.6;
+      color: #1e293b;
+      resize: none;
+      outline: none;
+      transition: border-color 0.2s;
+      background: #fafbfc;
+    }
+
+    .prompt-textarea:focus {
+      border-color: #3b82f6;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(59,130,246,0.08);
+    }
+
+    .prompt-textarea::placeholder {
+      color: #94a3b8;
+    }
+
+    /* ===== 热门标签 ===== */
+    .hot-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .tag-label {
+      width: 100%;
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 2px;
+    }
+
+    .tag {
+      padding: 6px 14px;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      font-size: 12px;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .tag:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #3b82f6;
+    }
+
+    .tag:active {
+      background: #dbeafe;
+      transform: scale(0.96);
+    }
+
+    /* ===== 历史提示词 ===== */
+    .history-prompts {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed #e2e8f0;
+    }
+
+    .history-prompts-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .history-prompts-label {
+      font-size: 12px;
+      color: #94a3b8;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .history-prompts-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 80px;
+      overflow-y: auto;
+    }
+
+    .history-tag {
+      padding: 5px 12px;
+      background: #fefce8;
+      border: 1px solid #fde68a;
+      border-radius: 16px;
+      font-size: 11px;
+      color: #a16207;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+      white-space: nowrap;
+      max-width: 180px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-tag:hover {
+      background: #fef3c7;
+      border-color: #fbbf24;
+    }
+
+    .history-tag:active {
+      transform: scale(0.96);
+      background: #fde68a;
+    }
+
+    .history-empty-hint {
+      font-size: 11px;
+      color: #cbd5e1;
+      font-style: italic;
+    }
+
+    /* ===== 生成按钮 ===== */
+    .generate-btn {
+      width: 100%;
+      padding: 14px;
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+      letter-spacing: 0.3px;
+      margin-top: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .generate-btn:hover:not(:disabled) {
+      background: #2563eb;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(59,130,246,0.3);
+    }
+
+    .generate-btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .generate-btn:disabled {
+      background: #93c5fd;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .generate-btn.loading {
+      background: #93c5fd;
+      pointer-events: none;
+    }
+
+    .generate-btn.loading::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 200%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      animation: shimmer 1.5s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    /* ===== 加载动画 ===== */
+    .loading-indicator {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 40px 20px;
+    }
+
+    .loading-indicator.show {
+      display: flex;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid #e2e8f0;
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      font-size: 14px;
+      color: #64748b;
+    }
+
+    .loading-progress {
+      width: 200px;
+      height: 4px;
+      background: #e2e8f0;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .loading-progress-bar {
+      height: 100%;
+      background: #3b82f6;
+      border-radius: 2px;
+      width: 0%;
+      animation: progressAnim 2.5s ease-out forwards;
+    }
+
+    @keyframes progressAnim {
+      0% { width: 0%; }
+      30% { width: 25%; }
+      60% { width: 55%; }
+      85% { width: 80%; }
+      100% { width: 100%; }
+    }
+
+    /* ===== 结果展示区 ===== */
+    .result-section {
+      display: none;
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .result-section.show {
+      display: block;
+      animation: fadeInUp 0.4s ease;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-image {
+      width: 100%;
+      height: 320px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 80px;
+      position: relative;
+    }
+
+    .result-body {
+      padding: 16px;
+    }
+
+    .result-prompt {
+      font-size: 14px;
+      color: #475569;
+      line-height: 1.6;
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      background: #f8fafc;
+      border-radius: 10px;
+    }
+
+    .result-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-share {
+      width: 100%;
+      padding: 13px;
+      background: #3b82f6;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-share:hover {
+      background: #2563eb;
+    }
+
+    .btn-share:active {
+      transform: scale(0.98);
+    }
+
+    .btn-save {
+      width: 100%;
+      padding: 13px;
+      background: #fff;
+      color: #3b82f6;
+      border: 1.5px solid #3b82f6;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-save:hover {
+      background: #eff6ff;
+    }
+
+    .btn-save:active {
+      transform: scale(0.98);
+    }
+
+    .btn-save:disabled {
+      border-color: #cbd5e1;
+      color: #94a3b8;
+      background: #f8fafc;
+      cursor: not-allowed;
+    }
+
+    .points-badge {
+      font-size: 12px;
+      font-weight: 500;
+      background: #eff6ff;
+      padding: 2px 8px;
+      border-radius: 10px;
+      color: #3b82f6;
+    }
+
+    /* ===== 底部 Tab 栏 ===== */
+    .tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 430px;
+      background: rgba(255,255,255,0.94);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 0.5px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 6px 0 env(safe-area-inset-bottom, 8px);
+      z-index: 100;
+    }
+
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 24px;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: none;
+      background: none;
+      font-family: inherit;
+    }
+
+    .tab-item .tab-icon {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tab-item .tab-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .tab-item .tab-label {
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    .tab-item.active .tab-label { color: #3b82f6; }
+    .tab-item:not(.active) .tab-label { color: #94a3b8; }
+    .tab-item.active .tab-icon { color: #3b82f6; }
+    .tab-item:not(.active) .tab-icon { color: #94a3b8; }
+
+    /* ===== 确认弹窗 ===== */
+    .confirm-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .confirm-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .confirm-dialog {
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px 20px 20px;
+      width: 300px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    }
+
+    .confirm-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 8px;
+    }
+
+    .confirm-message {
+      font-size: 14px;
+      color: #64748b;
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+
+    .confirm-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .confirm-btn {
+      flex: 1;
+      padding: 11px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+
+    .confirm-btn:active {
+      transform: scale(0.97);
+    }
+
+    .confirm-btn.cancel {
+      background: #f1f5f9;
+      color: #64748b;
+    }
+
+    .confirm-btn.confirm {
+      background: #3b82f6;
+      color: #fff;
+    }
+
+    /* ===== Toast ===== */
+    .toast {
+      position: fixed;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 24px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 300;
+      opacity: 0;
+      transition: all 0.3s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast.error {
+      background: #ef4444;
+    }
+
+    .toast.success {
+      background: #10b981;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部导航 -->
+  <div class="nav-header">
+    <span class="nav-title">AI 创作</span>
+  </div>
+
+  <!-- 页面内容 -->
+  <div class="page-content">
+
+    <!-- 提示词输入区 -->
+    <div class="prompt-section" id="promptSection">
+      <div class="section-label">✍️ 描述你想要的画面</div>
+      <textarea
+        class="prompt-textarea"
+        id="promptInput"
+        placeholder="例如：一只穿着宇航服的橘猫在月球上漫步，地球在背景中升起，电影级光影..."
+        oninput="onPromptInput()"
+      ></textarea>
+
+      <!-- 热门标签 -->
+      <div class="hot-tags">
+        <span class="tag-label">🔥 热门提示词</span>
+        <button class="tag" onclick="useTag('赛博朋克城市，霓虹灯与飞行汽车，雨夜')">赛博朋克城市</button>
+        <button class="tag" onclick="useTag('星空下的白色猫咪，梦幻光影，唯美')">星空下的猫</button>
+        <button class="tag" onclick="useTag('宫崎骏风格田园风光，温暖治愈，蓝天白云')">吉卜力风</button>
+        <button class="tag" onclick="useTag('未来科技感实验室，全息投影，冷色调')">未来科技</button>
+        <button class="tag" onclick="useTag('梵高星空风格，油画质感，流动笔触')">梵高星空</button>
+        <button class="tag" onclick="useTag('水墨中国山水画，云雾缭绕，禅意')">水墨国风</button>
+      </div>
+
+      <!-- 历史提示词 -->
+      <div class="history-prompts" id="historyPrompts" style="display:none;">
+        <div class="history-prompts-header">
+          <span class="history-prompts-label">🕐 历史提示词</span>
+          <span style="font-size:11px;color:#cbd5e1;cursor:pointer;" onclick="clearHistoryPrompts()" title="清空">清空</span>
+        </div>
+        <div class="history-prompts-list" id="historyPromptsList"></div>
+      </div>
+
+      <!-- 生成按钮 -->
+      <button class="generate-btn" id="generateBtn" disabled onclick="startGenerate()">
+        ✨ 生成图片
+      </button>
+    </div>
+
+    <!-- 加载指示器 -->
+    <div class="loading-indicator" id="loadingIndicator">
+      <div class="spinner"></div>
+      <div class="loading-text" id="loadingStageText">AI 正在理解提示词...</div>
+      <div class="loading-progress">
+        <div class="loading-progress-bar"></div>
+      </div>
+    </div>
+
+    <!-- 结果展示区 -->
+    <div class="result-section" id="resultSection">
+      <div class="result-image" id="resultImage"></div>
+      <div class="result-body">
+        <div class="result-prompt" id="resultPrompt"></div>
+        <div class="result-actions">
+          <button class="btn-share" onclick="handleShare()">
+            📤 分享到展览广场
+          </button>
+          <button class="btn-save" id="saveBtn" onclick="handleSave()">
+            💾 保存到相册 <span class="points-badge">-30 积分</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 底部 Tab 栏 -->
+  <div class="tab-bar">
+    <div class="tab-item">
+      <div class="tab-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      </div>
+      <span class="tab-label">展览</span>
+    </div>
+    <div class="tab-item active">
+      <div class="tab-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      </div>
+      <span class="tab-label">创作</span>
+    </div>
+    <div class="tab-item">
+      <div class="tab-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.418 3.582-8 8-8s8 3.582 8 8"/></svg>
+      </div>
+      <span class="tab-label">我的</span>
+    </div>
+  </div>
+
+  <!-- 确认弹窗 -->
+  <div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-dialog">
+      <div class="confirm-title">确认分享</div>
+      <div class="confirm-message">将当前作品分享到展览广场，其他用户将能看到你的作品和提示词</div>
+      <div class="confirm-actions">
+        <button class="confirm-btn cancel" onclick="closeConfirm()">取消</button>
+        <button class="confirm-btn confirm" onclick="confirmShare()">确认分享</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ===== 状态管理 =====
+    const STORAGE_KEY = 'ai_show_state';
+
+    function getState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : { isLoggedIn: false, points: 100, nickname: '', lastCheckin: null };
+      } catch (e) {
+        return { isLoggedIn: false, points: 100, nickname: '', lastCheckin: null };
+      }
+    }
+
+    function saveState(state) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // ===== 提示词输入 =====
+    function onPromptInput() {
+      const val = document.getElementById('promptInput').value.trim();
+      document.getElementById('generateBtn').disabled = val.length === 0;
+    }
+
+    function useTag(tag) {
+      document.getElementById('promptInput').value = tag;
+      document.getElementById('generateBtn').disabled = false;
+      showToast('已选用: ' + tag);
+    }
+
+    // ===== 生成流程 =====
+    let currentPrompt = '';
+    let generatedGradient = '';
+
+    const gradientPool = [
+      'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+      'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+      'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+      'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)',
+      'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+      'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)',
+      'linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%)',
+    ];
+
+    const emojiPool = ['🎨', '🌟', '✨', '💫', '🖼️', '🎭', '🌌', '🔮'];
+
+    function startGenerate() {
+      const state = getState();
+      if (!state.isLoggedIn) {
+        showToast('请先登录后再进行创作', 'error');
+        return;
+      }
+
+      const prompt = document.getElementById('promptInput').value.trim();
+      if (!prompt) return;
+
+      currentPrompt = prompt;
+
+      // 随机选择渐变和emoji
+      const idx = Math.floor(Math.random() * gradientPool.length);
+      generatedGradient = gradientPool[idx];
+      const emoji = emojiPool[idx];
+
+      // 隐藏输入区，显示加载动画
+      document.getElementById('promptSection').style.display = 'none';
+      document.getElementById('resultSection').classList.remove('show');
+      const loadingEl = document.getElementById('loadingIndicator');
+      loadingEl.classList.add('show');
+
+      // 重置进度条动画
+      const progressBar = loadingEl.querySelector('.loading-progress-bar');
+      progressBar.style.animation = 'none';
+      progressBar.offsetHeight; // reflow
+      progressBar.style.animation = 'progressAnim 2.5s ease-out forwards';
+
+      // 启动多阶段进度提示
+      const stageInterval = startStageProgress();
+
+      const btn = document.getElementById('generateBtn');
+      btn.classList.add('loading');
+      btn.textContent = '生成中...';
+
+      // 模拟生成延迟
+      setTimeout(() => {
+        clearInterval(stageInterval);
+        document.getElementById('loadingStageText').textContent = 'AI 正在理解提示词...';
+        // 隐藏加载，显示结果
+        loadingEl.classList.remove('show');
+        document.getElementById('promptSection').style.display = 'block';
+        document.getElementById('generateBtn').classList.remove('loading');
+        document.getElementById('generateBtn').textContent = '✨ 生成图片';
+        document.getElementById('generateBtn').disabled = true;
+
+        // 设置结果
+        const resultImage = document.getElementById('resultImage');
+        resultImage.style.background = generatedGradient;
+        resultImage.innerHTML = `<span style="font-size:80px;opacity:0.8;">${emoji}</span>`;
+        document.getElementById('resultPrompt').textContent = currentPrompt;
+        document.getElementById('resultSection').classList.add('show');
+
+        // 更新保存按钮状态
+        updateSaveBtn();
+
+        // 清空输入
+        document.getElementById('promptInput').value = '';
+
+        document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+      }, 2500);
+    }
+
+    // ===== 保存按钮状态 =====
+    function updateSaveBtn() {
+      const state = getState();
+      const saveBtn = document.getElementById('saveBtn');
+      if (state.points < 30) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '💾 积分不足 <span class="points-badge" style="background:#fef2f2;color:#ef4444;">当前 ' + state.points + ' 积分</span>';
+      } else {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = '💾 保存到相册 <span class="points-badge">-30 积分</span>';
+      }
+    }
+
+    // ===== 分享 =====
+    function handleShare() {
+      const state = getState();
+      if (!state.isLoggedIn) {
+        showToast('请先登录后再分享', 'error');
+        return;
+      }
+      document.getElementById('confirmOverlay').classList.add('show');
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirmOverlay').classList.remove('show');
+    }
+
+    function confirmShare() {
+      document.getElementById('confirmOverlay').classList.remove('show');
+      showToast('✅ 分享成功！作品已发布到展览广场', 'success');
+
+      // 添加到创作历史
+      addToHistory(currentPrompt, generatedGradient);
+
+      // 隐藏结果
+      setTimeout(() => {
+        document.getElementById('resultSection').classList.remove('show');
+      }, 1500);
+    }
+
+    // ===== 保存 =====
+    function handleSave() {
+      const state = getState();
+      if (!state.isLoggedIn) {
+        showToast('请先登录后再保存', 'error');
+        return;
+      }
+
+      if (state.points < 30) {
+        showToast('积分不足，当前剩余 ' + state.points + ' 积分', 'error');
+        return;
+      }
+
+      // 扣除积分
+      state.points -= 30;
+      saveState(state);
+      showToast('✅ 保存成功！已扣除 30 积分，剩余 ' + state.points + ' 积分', 'success');
+      updateSaveBtn();
+
+      // 添加到创作历史
+      addToHistory(currentPrompt, generatedGradient);
+
+      // 通知 mine 页面刷新（通过 storage 事件）
+      window.dispatchEvent(new Event('storage'));
+    }
+
+    // ===== 创作历史 =====
+    function addToHistory(prompt, gradient) {
+      try {
+        const raw = localStorage.getItem('ai_show_history');
+        const history = raw ? JSON.parse(raw) : [];
+        history.unshift({
+          prompt: prompt,
+          gradient: gradient,
+          time: new Date().toLocaleString('zh-CN')
+        });
+        // 保留最近 20 条
+        if (history.length > 20) history.length = 20;
+        localStorage.setItem('ai_show_history', JSON.stringify(history));
+        loadHistoryPrompts(); // 刷新历史提示词展示
+      } catch (e) {
+        // ignore
+      }
+    }
+
+    // ===== Toast =====
+    function showToast(msg, type) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.className = 'toast ' + (type || '');
+      toast.classList.add('show');
+      clearTimeout(toast._timeout);
+      toast._timeout = setTimeout(() => toast.classList.remove('show'), 2000);
+    }
+
+    // ===== 历史提示词 =====
+    function loadHistoryPrompts() {
+      try {
+        const raw = localStorage.getItem('ai_show_history');
+        const history = raw ? JSON.parse(raw) : [];
+        const container = document.getElementById('historyPrompts');
+        const list = document.getElementById('historyPromptsList');
+
+        if (history.length === 0) {
+          container.style.display = 'none';
+          return;
+        }
+
+        container.style.display = 'block';
+        // 取最近 6 条，去重
+        const uniquePrompts = [];
+        const seen = new Set();
+        for (const item of history) {
+          if (!seen.has(item.prompt) && uniquePrompts.length < 6) {
+            seen.add(item.prompt);
+            uniquePrompts.push(item);
+          }
+        }
+
+        if (uniquePrompts.length === 0) {
+          container.style.display = 'none';
+          return;
+        }
+
+        list.innerHTML = uniquePrompts.map(item =>
+          `<button class="history-tag" onclick="useTag(${JSON.stringify(item.prompt).replace(/"/g, '&quot;')})" title="${item.prompt.replace(/"/g, '&quot;')}">${item.prompt.length > 16 ? item.prompt.slice(0, 16) + '...' : item.prompt}</button>`
+        ).join('');
+      } catch (e) {
+        // ignore
+      }
+    }
+
+    function clearHistoryPrompts() {
+      localStorage.removeItem('ai_show_history');
+      document.getElementById('historyPrompts').style.display = 'none';
+      showToast('历史提示词已清空');
+    }
+
+    // ===== 多阶段进度提示 =====
+    const stageTexts = [
+      'AI 正在理解提示词...',
+      'AI 正在构思画面构图...',
+      'AI 正在绘制图像细节...',
+      'AI 正在渲染最终效果...'
+    ];
+
+    function startStageProgress() {
+      const stageEl = document.getElementById('loadingStageText');
+      let stageIndex = 0;
+      stageEl.textContent = stageTexts[0];
+
+      const interval = setInterval(() => {
+        stageIndex++;
+        if (stageIndex < stageTexts.length) {
+          stageEl.textContent = stageTexts[stageIndex];
+        } else {
+          clearInterval(interval);
+        }
+      }, 550);
+
+      return interval; // 返回以便在完成时清除
+    }
+
+    // ===== 初始化 =====
+    onPromptInput();
+    loadHistoryPrompts();
+
+    // 检查是否有复用的提示词（从我的页面跳转过来）
+    const reusedPrompt = localStorage.getItem('ai_show_reuse_prompt');
+    if (reusedPrompt) {
+      document.getElementById('promptInput').value = reusedPrompt;
+      document.getElementById('generateBtn').disabled = false;
+      localStorage.removeItem('ai_show_reuse_prompt');
+      showToast('📋 已加载历史提示词');
+    }
+
+    // 监听 localStorage 变化以刷新历史提示词
+    window.addEventListener('storage', function(e) {
+      if (e.key === 'ai_show_history') {
+        loadHistoryPrompts();
+      }
+    });
+  </script>
+
+</body>
+</html>

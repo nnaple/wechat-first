@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=430, initial-scale=1.0">
+  <title>展览广场</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background: #f8fafc;
+      width: 430px;
+      min-height: 932px;
+      margin: 0 auto;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ===== 顶部导航 ===== */
+    .nav-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-bottom: 0.5px solid #e2e8f0;
+    }
+
+    .nav-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: #1e293b;
+      letter-spacing: 0.3px;
+    }
+
+    .sort-tabs {
+      display: flex;
+      gap: 4px;
+      background: #f1f5f9;
+      border-radius: 10px;
+      padding: 3px;
+      margin-left: auto;
+    }
+
+    .sort-tab {
+      padding: 5px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #64748b;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+
+    .sort-tab.active {
+      background: #fff;
+      color: #3b82f6;
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    /* ===== 卡片列表 ===== */
+    .card-list {
+      padding: 12px 16px 80px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
+      transition: transform 0.15s ease;
+      cursor: pointer;
+    }
+
+    .card:active {
+      transform: scale(0.985);
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-image {
+      width: 100%;
+      height: 280px;
+      position: relative;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .card-image .ai-art {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: transform 0.3s ease;
+    }
+
+    .card-image:hover .ai-art {
+      transform: scale(1.03);
+    }
+
+    .ai-art-inner {
+      font-size: 64px;
+      opacity: 0.6;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));
+    }
+
+    .card-body {
+      padding: 14px 16px 16px;
+    }
+
+    .card-prompt {
+      font-size: 14px;
+      color: #334155;
+      line-height: 1.6;
+      margin-bottom: 10px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-user {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .user-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      color: #fff;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .user-name {
+      font-size: 13px;
+      color: #64748b;
+    }
+
+    .card-time {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    /* ===== 底部 Tab 栏 ===== */
+    .tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 430px;
+      background: rgba(255,255,255,0.94);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 0.5px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 6px 0 env(safe-area-inset-bottom, 8px);
+      z-index: 100;
+    }
+
+    .tab-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 24px;
+      cursor: pointer;
+      transition: all 0.15s;
+      border: none;
+      background: none;
+      font-family: inherit;
+    }
+
+    .tab-item .tab-icon {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tab-item .tab-icon svg {
+      width: 22px;
+      height: 22px;
+    }
+
+    .tab-item .tab-label {
+      font-size: 10px;
+      font-weight: 500;
+    }
+
+    .tab-item.active .tab-label { color: #3b82f6; }
+    .tab-item:not(.active) .tab-label { color: #94a3b8; }
+    .tab-item.active .tab-icon { color: #3b82f6; }
+    .tab-item:not(.active) .tab-icon { color: #94a3b8; }
+
+    /* ===== 全屏预览弹窗 ===== */
+    .preview-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.92);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .preview-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .preview-close {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: #fff;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .preview-image {
+      width: 340px;
+      height: 340px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 100px;
+      opacity: 0.8;
+    }
+
+    .preview-info {
+      margin-top: 20px;
+      color: #fff;
+      text-align: center;
+      padding: 0 40px;
+    }
+
+    .preview-prompt {
+      font-size: 15px;
+      line-height: 1.6;
+      margin-bottom: 8px;
+      color: rgba(255,255,255,0.9);
+    }
+
+    .preview-user {
+      font-size: 13px;
+      color: rgba(255,255,255,0.5);
+    }
+
+    /* ===== 无限加载指示器 ===== */
+    .load-more {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 20px;
+      color: #94a3b8;
+      font-size: 13px;
+    }
+
+    .load-more .mini-spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid #e2e8f0;
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+
+    .load-more.done {
+      color: #cbd5e1;
+      font-size: 12px;
+    }
+
+    /* ===== 回到顶部按钮 ===== */
+    .back-to-top {
+      position: fixed;
+      bottom: 100px;
+      right: calc(50% - 195px);
+      width: 40px;
+      height: 40px;
+      background: rgba(255,255,255,0.95);
+      border: 1px solid #e2e8f0;
+      border-radius: 50%;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: all 0.25s ease;
+    }
+
+    .back-to-top.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .back-to-top:active {
+      transform: scale(0.9);
+      background: #f1f5f9;
+    }
+
+    .back-to-top svg {
+      width: 18px;
+      height: 18px;
+      color: #64748b;
+    }
+
+    /* ===== Toast ===== */
+    .toast {
+      position: fixed;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: #1e293b;
+      color: #fff;
+      padding: 10px 24px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 300;
+      opacity: 0;
+      transition: all 0.3s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部导航 -->
+  <div class="nav-header">
+    <span class="nav-title">展览广场</span>
+    <div class="sort-tabs">
+      <button class="sort-tab active" onclick="switchSort(this, 'latest')">最新</button>
+      <button class="sort-tab" onclick="switchSort(this, 'hot')">最热</button>
+    </div>
+  </div>
+
+  <!-- 卡片列表 -->
+  <div class="card-list" id="cardList">
+    <!-- JS 动态生成 -->
+  </div>
+
+  <!-- 底部 Tab 栏 -->
+  <div class="tab-bar">
+    <div class="tab-item active">
+      <div class="tab-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      </div>
+      <span class="tab-label">展览</span>
+    </div>
+    <div class="tab-item">
+      <div class="tab-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      </div>
+      <span class="tab-label">创作</span>
+    </div>
+    <div class="tab-item">
+      <div class="tab-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.418 3.582-8 8-8s8 3.582 8 8"/></svg>
+      </div>
+      <span class="tab-label">我的</span>
+    </div>
+  </div>
+
+  <!-- 回到顶部 -->
+  <div class="back-to-top" id="backToTop" onclick="scrollToTop()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+  </div>
+
+  <!-- 全屏预览弹窗 -->
+  <div class="preview-overlay" id="previewOverlay" onclick="closePreview()">
+    <button class="preview-close" onclick="closePreview()">✕</button>
+    <div class="preview-image" id="previewImage"></div>
+    <div class="preview-info">
+      <div class="preview-prompt" id="previewPrompt"></div>
+      <div class="preview-user" id="previewUser"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ===== 数据 =====
+    const cardsData = [
+      {
+        gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        emoji: '🌆',
+        prompt: '赛博朋克城市夜景，霓虹灯与飞行汽车穿梭在高楼之间，雨后的街道倒映着全息广告',
+        user: '创意达人',
+        avatarBg: '#667eea',
+        avatarChar: '创',
+        time: '2小时前',
+        likes: 234
+      },
+      {
+        gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+        emoji: '🌸',
+        prompt: '樱花树下的日式小屋，温暖阳光透过花瓣洒落，远处富士山若隐若现',
+        user: '艺术爱好者',
+        avatarBg: '#f5576c',
+        avatarChar: '艺',
+        time: '5小时前',
+        likes: 189
+      },
+      {
+        gradient: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+        emoji: '🏰',
+        prompt: '迷雾森林中的神秘古堡，魔法光点在黑暗中闪烁，萤火虫环绕着古老石墙',
+        user: '幻想家小陈',
+        avatarBg: '#4facfe',
+        avatarChar: '幻',
+        time: '8小时前',
+        likes: 312
+      },
+      {
+        gradient: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+        emoji: '🏜️',
+        prompt: '沙漠中的未来都市，金色黄昏下玻璃穹顶建筑群与绿洲交相辉映',
+        user: 'AI探索者',
+        avatarBg: '#fa709a',
+        avatarChar: 'A',
+        time: '12小时前',
+        likes: 156
+      },
+      {
+        gradient: 'linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)',
+        emoji: '🦄',
+        prompt: '星云中漫步的独角兽，梦幻色彩环绕，星空与极光交织成绚烂画卷',
+        user: '梦境设计师',
+        avatarBg: '#a18cd1',
+        avatarChar: '梦',
+        time: '1天前',
+        likes: 421
+      },
+      {
+        gradient: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+        emoji: '🌊',
+        prompt: '深海中的发光水母群，神秘蓝色光线穿透海水，珊瑚礁色彩斑斓',
+        user: '未来视觉',
+        avatarBg: '#43e97b',
+        avatarChar: '未',
+        time: '1天前',
+        likes: 278
+      },
+      {
+        gradient: 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)',
+        emoji: '🐉',
+        prompt: '中国龙在云海中翱翔，鳞片反射朝阳光芒，传统水墨风格融合现代CG',
+        user: '国风少年',
+        avatarBg: '#fcb69f',
+        avatarChar: '国',
+        time: '2天前',
+        likes: 567
+      },
+      {
+        gradient: 'linear-gradient(135deg, #89f7fe 0%, #66a6ff 100%)',
+        emoji: '🚀',
+        prompt: '太空站外的宇航员，地球在背景中缓缓升起，银河横跨整个视野',
+        user: '星际漫游者',
+        avatarBg: '#66a6ff',
+        avatarChar: '星',
+        time: '2天前',
+        likes: 345
+      }
+    ];
+
+    // ===== 渲染卡片列表 =====
+    const cardList = document.getElementById('cardList');
+    let currentDisplayData = cardsData; // 跟踪当前展示的数据
+
+    function renderCards(data) {
+      currentDisplayData = data;
+      cardList.innerHTML = data.map((card, i) => `
+        <div class="card">
+          <div class="card-image" onclick="openPreview(${i})">
+            <div class="ai-art" style="background: ${card.gradient};">
+              <span class="ai-art-inner">${card.emoji}</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-prompt">${card.prompt}</div>
+            <div class="card-footer">
+              <div class="card-user">
+                <div class="user-avatar" style="background:${card.avatarBg};">
+                  ${card.avatarChar}
+                </div>
+                <span class="user-name">@${card.user}</span>
+              </div>
+              <span class="card-time">${card.time}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    renderCards(cardsData);
+
+    // ===== 排序切换 =====
+    function switchSort(btn, type) {
+      document.querySelectorAll('.sort-tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+
+      let sorted;
+      if (type === 'latest') {
+        sorted = [...cardsData]; // 保持原始顺序（最新）
+      } else {
+        sorted = [...cardsData].sort((a, b) => b.likes - a.likes); // 最热
+      }
+      renderCards(sorted);
+      showToast(type === 'latest' ? '按最新排序' : '按最热排序');
+    }
+
+    // ===== 全屏预览 =====
+    function openPreview(index) {
+      const card = currentDisplayData[index];
+      document.getElementById('previewImage').style.background = card.gradient;
+      document.getElementById('previewImage').innerHTML = `<span style="font-size:100px;opacity:0.8;">${card.emoji}</span>`;
+      document.getElementById('previewPrompt').textContent = card.prompt;
+      document.getElementById('previewUser').textContent = '@' + card.user + ' · ' + card.time;
+      document.getElementById('previewOverlay').classList.add('show');
+    }
+
+    function closePreview() {
+      document.getElementById('previewOverlay').classList.remove('show');
+    }
+
+    // ===== Toast =====
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toast._timeout);
+      toast._timeout = setTimeout(() => toast.classList.remove('show'), 1800);
+    }
+
+    // ===== 无限加载 =====
+    let isLoadingMore = false;
+    let allCardsLoaded = false;
+    let loadCount = 0;
+    const LOAD_BATCH = 4;
+
+    const moreCardTemplates = [
+      { gradient: 'linear-gradient(135deg, #fddb92 0%, #d1fdff 100%)', emoji: '🌅', prompt: '日落时分的金色麦田，微风拂过掀起层层波浪，远处风车缓缓转动', user: '自然摄影师', avatarBg: '#f59e0b', avatarChar: '自', time: '3天前', likes: 198 },
+      { gradient: 'linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%)', emoji: '🏔️', prompt: '雪山倒映在镜面湖泊中，极光在夜空中舞动，静谧而壮美', user: '旅行者小北', avatarBg: '#3b82f6', avatarChar: '旅', time: '3天前', likes: 267 },
+      { gradient: 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)', emoji: '💐', prompt: '莫奈花园风格的睡莲池，印象派笔触与光影交织，梦幻色调', user: '艺术收藏家', avatarBg: '#ec4899', avatarChar: '艺', time: '3天前', likes: 334 },
+      { gradient: 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)', emoji: '🦋', prompt: '蝴蝶谷中的精灵王国，透明翅膀折射七彩光芒，魔法森林', user: '奇幻插画师', avatarBg: '#8b5cf6', avatarChar: '奇', time: '4天前', likes: 290 },
+      { gradient: 'linear-gradient(135deg, #d299c2 0%, #fef9d7 100%)', emoji: '🎪', prompt: '蒸汽朋克马戏团，齿轮与发条装置装饰的巨大帐篷，复古未来主义', user: '机械幻想家', avatarBg: '#c084fc', avatarChar: '机', time: '4天前', likes: 187 },
+      { gradient: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)', emoji: '🌙', prompt: '月光下的竹林，萤火虫点缀其间，东方意境水墨渲染', user: '水墨诗人', avatarBg: '#64748b', avatarChar: '诗', time: '4天前', likes: 412 },
+      { gradient: 'linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%)', emoji: '🔮', prompt: '水晶洞穴中的未来图书馆，全息书籍漂浮在空中，知识圣殿', user: '未来学者', avatarBg: '#7c3aed', avatarChar: '未', time: '5天前', likes: 156 },
+      { gradient: 'linear-gradient(135deg, #f9d423 0%, #ff4e50 100%)', emoji: '🔥', prompt: '凤凰涅槃重生，烈焰与灰烬交织，史诗级光影渲染', user: '神话绘者', avatarBg: '#ef4444', avatarChar: '神', time: '5天前', likes: 523 },
+    ];
+
+    function getMoreCards() {
+      const batch = [];
+      for (let i = 0; i < LOAD_BATCH; i++) {
+        const idx = (loadCount * LOAD_BATCH + i) % moreCardTemplates.length;
+        batch.push({ ...moreCardTemplates[idx], id: Date.now() + i });
+      }
+      loadCount++;
+      if (loadCount >= 3) allCardsLoaded = true; // 加载3批后结束
+      return batch;
+    }
+
+    function appendCards(cards) {
+      const html = cards.map((card, i) => {
+        const globalIndex = currentDisplayData.length + i;
+        return `
+        <div class="card" style="animation: fadeInUp 0.4s ${i * 0.08}s ease both;">
+          <div class="card-image" onclick="openPreview(${globalIndex})">
+            <div class="ai-art" style="background: ${card.gradient};">
+              <span class="ai-art-inner">${card.emoji}</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="card-prompt">${card.prompt}</div>
+            <div class="card-footer">
+              <div class="card-user">
+                <div class="user-avatar" style="background:${card.avatarBg};">
+                  ${card.avatarChar}
+                </div>
+                <span class="user-name">@${card.user}</span>
+              </div>
+              <span class="card-time">${card.time}</span>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      const loadMoreEl = document.getElementById('loadMoreIndicator');
+      loadMoreEl.insertAdjacentHTML('beforebegin', html);
+      currentDisplayData = currentDisplayData.concat(cards);
+    }
+
+    function handleScroll() {
+      const loadMoreEl = document.getElementById('loadMoreIndicator');
+      const rect = loadMoreEl.getBoundingClientRect();
+      const windowHeight = window.innerHeight || 932;
+
+      // 当加载指示器进入视口时触发加载
+      if (rect.top <= windowHeight + 100 && !isLoadingMore && !allCardsLoaded) {
+        isLoadingMore = true;
+        loadMoreEl.classList.remove('done');
+        loadMoreEl.innerHTML = '<div class="mini-spinner"></div>加载中...';
+
+        setTimeout(() => {
+          const newCards = getMoreCards();
+          appendCards(newCards);
+          isLoadingMore = false;
+
+          if (allCardsLoaded) {
+            loadMoreEl.classList.add('done');
+            loadMoreEl.innerHTML = '— 已加载全部作品 —';
+          } else {
+            loadMoreEl.innerHTML = '';
+          }
+        }, 800);
+      }
+    }
+
+    // ===== 回到顶部 =====
+    function updateBackToTop() {
+      const btn = document.getElementById('backToTop');
+      const scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
+      if (scrollTop > 500) {
+        btn.classList.add('show');
+      } else {
+        btn.classList.remove('show');
+      }
+    }
+
+    function scrollToTop() {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 全局滚动监听
+    window.addEventListener('scroll', () => {
+      handleScroll();
+      updateBackToTop();
+    });
+
+    // ===== 初始化无限加载指示器 =====
+    const loadMoreHtml = '<div class="load-more" id="loadMoreIndicator"></div>';
+    cardList.insertAdjacentHTML('beforeend', loadMoreHtml);
+  </script>
+
+</body>
+</html>

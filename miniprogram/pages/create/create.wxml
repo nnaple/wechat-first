@@ -1,0 +1,71 @@
+<view class="page">
+  <scroll-view class="scroll-area" scroll-y>
+    <view class="page-content">
+      <view class="prompt-section" wx:if="{{!generating}}">
+        <text class="section-label">✍️ 描述你想要的画面</text>
+        <textarea
+          class="prompt-textarea"
+          placeholder="例如：一只穿着宇航服的橘猫在月球上漫步，地球在背景中升起，电影级光影..."
+          value="{{prompt}}"
+          bindinput="onPromptInput"
+          maxlength="500"
+        />
+
+        <view class="hot-tags">
+          <text class="tag-label">🔥 热门提示词</text>
+          <view class="tag-list">
+            <view class="tag" wx:for="{{hotTags}}" wx:key="*this" bindtap="onUseTag" data-tag="{{item}}">{{item}}</view>
+          </view>
+        </view>
+
+        <view class="history-prompts" wx:if="{{historyPrompts.length > 0}}">
+          <view class="history-header">
+            <text class="history-label">🕐 历史提示词</text>
+            <text class="history-clear" bindtap="onClearHistory">清空</text>
+          </view>
+          <view class="history-list">
+            <view class="history-tag" wx:for="{{historyPrompts}}" wx:key="full" bindtap="onUseTag" data-tag="{{item.full}}">{{item.display}}</view>
+          </view>
+        </view>
+
+        <button class="generate-btn" disabled="{{!canGenerate || generating}}" bindtap="onGenerate">
+          ✨ 生成图片
+        </button>
+      </view>
+
+      <view class="loading-indicator" wx:if="{{generating}}">
+        <view class="spinner"></view>
+        <text class="loading-text">{{loadingStageText}}</text>
+        <view class="loading-progress">
+          <view class="loading-progress-bar" style="width: {{loadingProgress}}%;"></view>
+        </view>
+      </view>
+
+      <view class="result-section" wx:if="{{showResult}}">
+        <view class="result-image" style="background: {{resultGradient}};">
+          <text class="result-emoji">{{resultEmoji}}</text>
+        </view>
+        <view class="result-body">
+          <text class="result-prompt">{{resultPrompt}}</text>
+          <view class="result-actions">
+            <button class="btn-share" bindtap="onShare">📤 分享到展览广场</button>
+            <button class="btn-save" disabled="{{!canSave}}" bindtap="onSave">
+              💾 保存到相册 {{canSave ? '(-30 积分)' : '(积分不足)'}}
+            </button>
+          </view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+
+  <view class="confirm-overlay {{confirmVisible ? 'show' : ''}}" catchtouchmove="preventMove">
+    <view class="confirm-dialog">
+      <text class="confirm-title">确认分享</text>
+      <text class="confirm-message">将当前作品分享到展览广场，其他用户将能看到你的作品和提示词</text>
+      <view class="confirm-actions">
+        <button class="confirm-btn cancel" bindtap="onCloseConfirm">取消</button>
+        <button class="confirm-btn confirm" bindtap="onConfirmShare">确认分享</button>
+      </view>
+    </view>
+  </view>
+</view>
